@@ -1,0 +1,19 @@
+root = "."
+tmp_dir = "tmp"
+env_files = [".env"]
+
+[build]
+cmd = "go build -o ./tmp/cladflow-worker ./cmd/worker"
+entrypoint = ["./tmp/cladflow-worker"]
+include_dir = ["cmd", "docs", "internal", "pkg"]
+include_ext = ["go", "sql", "html", "tpl", "tmpl"]
+exclude_dir = ["tmp", "vendor", "uploads"]
+poll = true
+poll_interval = 500
+delay = 500
+
+[log]
+time = true
+
+[misc]
+clean_on_exit = true

@@ -1,0 +1,125 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: cladflow-db
+    environment:
+      POSTGRES_DB: ${DB_NAME:?DB_NAME_required}
+      POSTGRES_USER: ${DB_USER:?DB_USER_required}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD_required}
+    ports:
+      - "${DB_PORT:?DB_PORT_required}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  redis:
+    image: redis:7-alpine
+    container_name: cladflow-redis
+    ports:
+      - "${REDIS_PORT:?REDIS_PORT_required}:6379"
+    command: ["redis-server", "--save", "60", "1", "--loglevel", "warning"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 3s
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: api
+    container_name: cladflow-api
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      APP_NAME: ${APP_NAME:?APP_NAME_required}
+      APP_ENV: ${APP_ENV:?APP_ENV_required}
+      APP_VERSION: ${APP_VERSION:?APP_VERSION_required}
+      HTTP_HOST: ${HTTP_HOST:?HTTP_HOST_required}
+      HTTP_PORT: ${HTTP_PORT:?HTTP_PORT_required}
+      DB_HOST: db
+      DB_PORT: ${DB_PORT:?DB_PORT_required}
+      DB_USER: ${DB_USER:?DB_USER_required}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD_required}
+      DB_NAME: ${DB_NAME:?DB_NAME_required}
+      DB_SSLMODE: ${DB_SSLMODE:?DB_SSLMODE_required}
+      REDIS_HOST: redis
+      REDIS_PORT: ${REDIS_PORT:?REDIS_PORT_required}
+      REDIS_PASSWORD: ${REDIS_PASSWORD-}
+      REDIS_DB: ${REDIS_DB:?REDIS_DB_required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET_required}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:?JWT_EXPIRATION_required}
+      ASYNQ_QUEUE_NAME: ${ASYNQ_QUEUE_NAME:?ASYNQ_QUEUE_NAME_required}
+      ASYNQ_CONCURRENCY: ${ASYNQ_CONCURRENCY:?ASYNQ_CONCURRENCY_required}
+      SMTP_HOST: ${SMTP_HOST-}
+      SMTP_PORT: ${SMTP_PORT-587}
+      SMTP_USER: ${SMTP_USER-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD-}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL-no-reply@cladflow.ao}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME-Cladflow}
+      SMTP_USE_TLS: ${SMTP_USE_TLS-true}
+      AUTH_LOGIN_MAX_ATTEMPTS: ${AUTH_LOGIN_MAX_ATTEMPTS-5}
+      AUTH_LOGIN_BLOCK_MINUTES: ${AUTH_LOGIN_BLOCK_MINUTES-15}
+      AUTH_ALLOWED_ORIGINS: ${AUTH_ALLOWED_ORIGINS-}
+    ports:
+      - "${HTTP_PORT:?HTTP_PORT_required}:8080"
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: worker
+    container_name: cladflow-worker
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      APP_NAME: ${APP_NAME:?APP_NAME_required}
+      APP_ENV: ${APP_ENV:?APP_ENV_required}
+      APP_VERSION: ${APP_VERSION:?APP_VERSION_required}
+      HTTP_HOST: ${HTTP_HOST:?HTTP_HOST_required}
+      HTTP_PORT: ${HTTP_PORT:?HTTP_PORT_required}
+      DB_HOST: db
+      DB_PORT: ${DB_PORT:?DB_PORT_required}
+      DB_USER: ${DB_USER:?DB_USER_required}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD_required}
+      DB_NAME: ${DB_NAME:?DB_NAME_required}
+      DB_SSLMODE: ${DB_SSLMODE:?DB_SSLMODE_required}
+      REDIS_HOST: redis
+      REDIS_PORT: ${REDIS_PORT:?REDIS_PORT_required}
+      REDIS_PASSWORD: ${REDIS_PASSWORD-}
+      REDIS_DB: ${REDIS_DB:?REDIS_DB_required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET_required}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:?JWT_EXPIRATION_required}
+      ASYNQ_QUEUE_NAME: ${ASYNQ_QUEUE_NAME:?ASYNQ_QUEUE_NAME_required}
+      ASYNQ_CONCURRENCY: ${ASYNQ_CONCURRENCY:?ASYNQ_CONCURRENCY_required}
+      SMTP_HOST: ${SMTP_HOST-}
+      SMTP_PORT: ${SMTP_PORT-587}
+      SMTP_USER: ${SMTP_USER-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD-}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL-no-reply@cladflow.ao}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME-Cladflow}
+      SMTP_USE_TLS: ${SMTP_USE_TLS-true}
+      AUTH_LOGIN_MAX_ATTEMPTS: ${AUTH_LOGIN_MAX_ATTEMPTS-5}
+      AUTH_LOGIN_BLOCK_MINUTES: ${AUTH_LOGIN_BLOCK_MINUTES-15}
+      AUTH_ALLOWED_ORIGINS: ${AUTH_ALLOWED_ORIGINS-}
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:

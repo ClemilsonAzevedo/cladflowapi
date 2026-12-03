@@ -1,0 +1,26 @@
+services:
+  api:
+    build:
+      target: development
+    entrypoint: ["air", "-c", ".air.api.toml"]
+    volumes:
+      - .:/app
+      - go_module_cache:/go/pkg/mod
+      - go_build_cache:/root/.cache/go-build
+    stdin_open: true
+    tty: true
+
+  worker:
+    build:
+      target: development
+    entrypoint: ["air", "-c", ".air.worker.toml"]
+    volumes:
+      - .:/app
+      - go_module_cache:/go/pkg/mod
+      - go_build_cache:/root/.cache/go-build
+    stdin_open: true
+    tty: true
+
+volumes:
+  go_module_cache:
+  go_build_cache:
